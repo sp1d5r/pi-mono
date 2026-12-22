@@ -453,6 +453,10 @@ export async function runRpcMode(runtimeHost: AgentSessionRuntime): Promise<neve
 				return success(id, "clear_queue", session.clearQueue());
 			}
 
+			case "remove_queued": {
+				return success(id, "remove_queued", { removed: session.removeQueued(command.message) });
+			}
+
 			case "new_session": {
 				const options = command.parentSession ? { parentSession: command.parentSession } : undefined;
 				const result = await runtimeHost.newSession(options);

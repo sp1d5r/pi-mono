@@ -2696,6 +2696,23 @@ export class AgentSession {
 		return { steering, followUp };
 	}
 
+	/**
+	 * Remove one queued user message by its text. Everything else stays queued, including
+	 * extension messages, which clearQueue() drops without returning them.
+	 * @returns false when no queued user message has this text (it was already read)
+	 */
+	removeQueued(text: string): boolean {
+		const removed = this.agent.removeQueued(
+			(message) => message.role === "user" && contentText(message.content, "") === text,
+		);
+		if (!removed) return false;
+		const queue = this._steeringMessages.includes(text) ? this._steeringMessages : this._followUpMessages;
+		const index = queue.indexOf(text);
+		if (index !== -1) queue.splice(index, 1);
+		this._emitQueueUpdate();
+		return true;
+	}
+
 	/** Number of pending messages (includes both steering and follow-up) */
 	get pendingMessageCount(): number {
 		return this._steeringMessages.length + this._followUpMessages.length;

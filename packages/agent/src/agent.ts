@@ -179,6 +179,14 @@ class PendingMessageQueue {
 	clear(): void {
 		this.messages = [];
 	}
+
+	/** Remove the first message that matches. The rest keep their order. */
+	remove(matches: (message: AgentMessage) => boolean): boolean {
+		const index = this.messages.findIndex(matches);
+		if (index === -1) return false;
+		this.messages.splice(index, 1);
+		return true;
+	}
 }
 
 type ActiveRun = {
@@ -333,6 +341,11 @@ export class Agent {
 	clearAllQueues(): void {
 		this.clearSteeringQueue();
 		this.clearFollowUpQueue();
+	}
+
+	/** Remove the first queued message that matches, from the steering queue and then the follow-up queue. */
+	removeQueued(matches: (message: AgentMessage) => boolean): boolean {
+		return this.steeringQueue.remove(matches) || this.followUpQueue.remove(matches);
 	}
 
 	/** Returns true when either queue still contains pending messages. */

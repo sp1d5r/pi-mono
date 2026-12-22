@@ -24,6 +24,7 @@ export type RpcCommand =
 	| { id?: string; type: "follow_up"; message: string; images?: ImageContent[] }
 	| { id?: string; type: "abort" }
 	| { id?: string; type: "clear_queue" }
+	| { id?: string; type: "remove_queued"; message: string }
 	| { id?: string; type: "new_session"; parentSession?: string }
 
 	// State
@@ -132,6 +133,7 @@ export type RpcResponse =
 			success: true;
 			data: { steering: string[]; followUp: string[] };
 	  }
+	| { id?: string; type: "response"; command: "remove_queued"; success: true; data: { removed: boolean } }
 	| { id?: string; type: "response"; command: "new_session"; success: true; data: { cancelled: boolean } }
 
 	// State

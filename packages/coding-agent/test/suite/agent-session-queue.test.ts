@@ -93,6 +93,46 @@ describe("AgentSession queue characterization", () => {
 		expect(harness.session.messages).toEqual([]);
 	});
 
+	it("removes one queued message and keeps the others, extension messages included", async () => {
+		let extensionApi: ExtensionAPI | undefined;
+		const waiting = await createWaitingHarness({
+			extensionFactories: [
+				(pi) => {
+					extensionApi = pi;
+				},
+			],
+		});
+		const { harness, waitForToolStart, promptPromise, releaseToolExecution } = waiting;
+		harnesses.push(harness);
+		harness.setResponses([
+			fauxAssistantMessage(fauxToolCall("wait", {}), { stopReason: "toolUse" }),
+			fauxAssistantMessage("one"),
+			fauxAssistantMessage("two"),
+			fauxAssistantMessage("three"),
+			fauxAssistantMessage("four"),
+		]);
+
+		await waitForToolStart;
+		await harness.session.followUp("first");
+		await harness.session.followUp("remove me");
+		extensionApi?.sendMessage(
+			{ customType: "report", content: "teammate report", display: true },
+			{ deliverAs: "followUp" },
+		);
+		await harness.session.followUp("last");
+
+		expect(harness.session.removeQueued("remove me")).toBe(true);
+		expect(harness.session.removeQueued("remove me")).toBe(false);
+		expect(harness.session.getFollowUpMessages()).toEqual(["first", "last"]);
+
+		releaseToolExecution();
+		await promptPromise;
+
+		expect(getUserTexts(harness)).toEqual(["start", "first", "last"]);
+		expect(harness.session.messages.some((m) => m.role === "custom" && m.customType === "report")).toBe(true);
+		expect(harness.session.removeQueued("first")).toBe(false);
+	});
+
 	it("delivers extension-origin steering messages before the next LLM call", async () => {
 		let extensionApi: ExtensionAPI | undefined;
 		const waiting = await createWaitingHarness({

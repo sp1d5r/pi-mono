@@ -127,6 +127,21 @@ Response:
 
 To implement interactive Esc behavior, send `clear_queue` before `abort`, then restore the returned text in the client editor. `abort` continues queued messages when they remain in the session.
 
+### remove_queued
+
+Remove one queued message by its exact text. Other queued messages keep their order.
+
+```json
+{"type": "remove_queued", "message": "Summarize when finished"}
+```
+
+Response:
+```json
+{"type": "response", "command": "remove_queued", "success": true, "data": {"removed": true}}
+```
+
+`removed` is `false` when the agent already read the message.
+
 ### new_session
 
 Start a fresh session. Can be canceled by a `session_before_switch` extension event handler.
